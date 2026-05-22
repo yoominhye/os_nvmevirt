@@ -28,13 +28,18 @@ We encourage you to cite our paper at FAST 2023 as follows:
 ### Linux kernel requirement
 
 The recommended Linux kernel version is v5.15.x and higher (tested on Linux vanilla kernel v5.15.37 and Ubuntu kernel v5.15.0-58-generic).
-
+6.17.0-22-generic
 ### Reserving physical memory
 
 A part of the main memory should be reserved for the storage of the emulated NVMe device. To reserve a chunk of physical memory, add the following option to `GRUB_CMDLINE_LINUX` in `/etc/default/grub` as follows:
 
 ```bash
 GRUB_CMDLINE_LINUX="memmap=64G\\\$128G"
+```
+GRUB_CMDLINE_LINUX="memmap=4G\\\$8G isolcpus=6,7"
+``` bash
+$ sudo vim /boot/grub/grub.cfg 
+156         linux   /boot/vmlinuz-6.17.0-22-generic root=UUID=ef014dc3-f9e7-4d23-99fb-696fc5ee4e2d ro memmap=4G\$8G isolcpus=6,7 quiet splash $vt_handoff
 ```
 
 This example will reserve 64GiB of physical memory chunk (out of the total 192GiB physical memory) starting from the 128GiB memory offset. You may need to adjust those values depending on the available physical memory size and the desired storage capacity.
@@ -97,6 +102,13 @@ $ sudo insmod ./nvmev.ko \
   memmap_start=128G \       # e.g., 1M, 4G, 8T
   memmap_size=64G   \       # e.g., 1M, 4G, 8T
   cpus=7,8                  # List of CPU cores to process I/O requests (should have at least 2)
+```
+Use in my computer and detach
+```bash
+sudo insmod ./nvmev.ko memmap_start=8G memmap_size=4G cpus=6,7
+modinfo ./nvmev.ko 
+lsblk
+sudo rmmod nvmev
 ```
 
 In the above example, `memmap_start` and `memmap_size` indicate the relative offset and the size of the reserved memory, respectively. Those values should match the configurations specified in the `/etc/default/grub` file shown earlier. In addition, the `cpus` option specifies the id of cores on which I/O dispatcher and I/O worker threads run. You have to specify at least two cores for this purpose: one for the I/O dispatcher thread, and one or more cores for the I/O worker thread(s).
